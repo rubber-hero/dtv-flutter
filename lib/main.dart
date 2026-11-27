@@ -68,6 +68,7 @@ class DtvRootShell extends StatefulWidget {
 
 class _DtvRootShellState extends State<DtvRootShell> {
   int _tabIndex = 0;
+  final Set<int> _visitedTabs = {0};
 
   PlatformType get _activePlatform {
     if (_tabIndex == 0) return PlatformType.douyu;
@@ -135,8 +136,10 @@ class _DtvRootShellState extends State<DtvRootShell> {
   }
 
   void _jumpToPlatform(PlatformType platform) {
+    final target = PlatformType.values.indexOf(platform) + 1;
     setState(() {
-      _tabIndex = PlatformType.values.indexOf(platform) + 1;
+      _tabIndex = target;
+      _visitedTabs.add(target);
     });
   }
 
@@ -159,14 +162,19 @@ class _DtvRootShellState extends State<DtvRootShell> {
         onOpenSettings: _openSettings,
         onJumpToPlatform: _jumpToPlatform,
       ),
-      ...PlatformType.values.map(
-        (platform) => PlatformScreen(
+      ...List.generate(PlatformType.values.length, (i) {
+        final tabIdx = i + 1;
+        if (!_visitedTabs.contains(tabIdx)) {
+          return const SizedBox.shrink();
+        }
+        final platform = PlatformType.values[i];
+        return PlatformScreen(
           platform: platform,
           controller: widget.controller,
           onOpenPlayer: _openPlayer,
           onOpenSearch: () => _openSearch(platform),
-        ),
-      ),
+        );
+      }),
     ];
 
     return Scaffold(
@@ -174,7 +182,10 @@ class _DtvRootShellState extends State<DtvRootShell> {
       body: IndexedStack(index: _tabIndex, children: pages),
       bottomNavigationBar: FloatingNavDock(
         selectedIndex: _tabIndex,
-        onSelected: (index) => setState(() => _tabIndex = index),
+        onSelected: (index) => setState(() {
+          _tabIndex = index;
+          _visitedTabs.add(index);
+        }),
       ),
     );
   }
