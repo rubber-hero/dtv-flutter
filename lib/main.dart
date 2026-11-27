@@ -146,10 +146,7 @@ class _DtvRootShellState extends State<DtvRootShell> {
     SystemChrome.setSystemUIOverlayStyle(
       SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        navigationBarColor: Colors.transparent,
         statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-        navigationBarIconBrightness:
-            isDark ? Brightness.light : Brightness.dark,
       ),
     );
 
