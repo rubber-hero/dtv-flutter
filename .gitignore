@@ -1,0 +1,22 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Android local files
+android/local.properties
+android/keystore.properties
+android/.gradle/
+android/captures/
+android/gradlew.bat.bak
+android/app/debug/
+android/app/profile/
+android/app/release/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
