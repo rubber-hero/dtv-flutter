@@ -420,11 +420,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
               // Loading / Buffering indicator
               if ((_resolving || _buffering) && _error == null)
                 Center(
-                  child: GlassSurface(
-                    blur: 14,
+                  child: M3HudSurface(
                     borderRadius: BorderRadius.circular(18),
-                    color: Colors.black.withAlpha(130),
-                    borderColor: Colors.white.withAlpha(32),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 18,
                       vertical: 12,
@@ -495,11 +492,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
               // Brightness / Volume HUD
               if (_gestureValue != null && _gestureLabel != null)
                 Center(
-                  child: GlassSurface(
-                    blur: 16,
+                  child: M3HudSurface(
                     borderRadius: BorderRadius.circular(20),
-                    color: Colors.black.withAlpha(155),
-                    borderColor: Colors.white.withAlpha(38),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
                       vertical: 14,
@@ -524,10 +518,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
                             borderRadius: BorderRadius.circular(99),
                             child: LinearProgressIndicator(
                               value: _gestureValue,
-                              minHeight: 4,
+                              minHeight: 5,
                               backgroundColor: Colors.white24,
-                              valueColor: const AlwaysStoppedAnimation(
-                                Colors.white,
+                              valueColor: AlwaysStoppedAnimation(
+                                Theme.of(context).colorScheme.primaryContainer,
                               ),
                             ),
                           ),
@@ -819,13 +813,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   Widget _buildPortraitDanmakuList(BuildContext context) {
     final fontSize = 13.5 * widget.controller.danmakuFontScale;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
 
     if (_messages.isEmpty) {
       return Center(
         child: Text(
           _danmakuPhase == 'Ready' ? '等待实时弹幕…' : '正在连接实时弹幕通道…',
-          style: Theme.of(context).textTheme.bodySmall,
+          style: Theme.of(context)
+              .textTheme
+              .bodySmall
+              ?.copyWith(color: scheme.onSurfaceVariant),
         ),
       );
     }
@@ -839,52 +836,50 @@ class _PlayerScreenState extends State<PlayerScreen> {
           separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (context, index) {
             final msg = _messages[index];
-            return GestureDetector(
+            return InkWell(
+              borderRadius: BorderRadius.circular(10),
               onLongPress: () => _promptBlockFromMessage(context, msg),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withAlpha(16)
-                          : Colors.black.withAlpha(10),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      msg.user.isNotEmpty ? msg.user : '观众',
-                      style: TextStyle(
-                        fontSize: fontSize - 1.5,
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.primary,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2.5,
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 1.5),
+                      decoration: BoxDecoration(
+                        color: scheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                       child: Text(
-                        msg.content,
+                        msg.user.isNotEmpty ? msg.user : '观众',
                         style: TextStyle(
-                          fontSize: fontSize,
-                          height: 1.38,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withAlpha(
-                                (widget.controller.danmakuOpacity * 255)
-                                    .round(),
-                              ),
+                          fontSize: fontSize - 1.5,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSecondaryContainer,
                         ),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 1.5),
+                        child: Text(
+                          msg.content,
+                          style: TextStyle(
+                            fontSize: fontSize,
+                            height: 1.38,
+                            color: scheme.onSurface.withAlpha(
+                              (widget.controller.danmakuOpacity * 255).round(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             );
           },

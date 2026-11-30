@@ -31,6 +31,10 @@ class DtvBridge {
     await _invoke('saveThemeMode', {'themeMode': mode.wireValue});
   }
 
+  Future<void> saveSeedColor(AppSeedColor seed) async {
+    await _invoke('saveSeedColor', {'seedColorId': seed.id});
+  }
+
   Future<void> saveFollowedStreamers(List<Streamer> items) async {
     await _invoke('saveFollowedStreamers', {
       'items': items.map((e) => e.toMap()).toList(),

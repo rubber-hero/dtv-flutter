@@ -78,7 +78,6 @@ class _PlatformScreenState extends State<PlatformScreen>
       if (!mounted) return;
       _groups = groups;
       if (groups.isNotEmpty) {
-        // Prefer first subscribed partition if available.
         final subscribed =
             widget.controller.subscribedForPlatform(widget.platform);
         CategoryItem? initial;
@@ -219,7 +218,7 @@ class _PlatformScreenState extends State<PlatformScreen>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
 
     return AnimatedBuilder(
       animation: widget.controller,
@@ -231,111 +230,94 @@ class _PlatformScreenState extends State<PlatformScreen>
 
         return RefreshIndicator(
           onRefresh: () => _loadRooms(reset: true),
-          edgeOffset: 16,
+          edgeOffset: 76,
           child: CustomScrollView(
             controller: _scrollController,
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
             slivers: [
-              // Clean platform header + search capsule
-              SliverToBoxAdapter(
-                child: SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
-                    child: Row(
-                      children: [
-                        PlatformIcon(platform: widget.platform, size: 26),
-                        const SizedBox(width: 9),
-                        Text(
-                          widget.platform.label,
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: widget.onOpenSearch,
-                            child: Container(
-                              height: 40,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 14),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? Colors.white.withAlpha(18)
-                                    : Colors.black.withAlpha(11),
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.search_rounded,
-                                    size: 18,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withAlpha(135),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      '搜索${widget.platform.label}主播或房间',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(fontSize: 13),
+              // Material 3 pinned SliverAppBar with SearchBar pill trigger
+              SliverAppBar(
+                pinned: true,
+                floating: true,
+                titleSpacing: 16,
+                title: Row(
+                  children: [
+                    PlatformIcon(platform: widget.platform, size: 24),
+                    const SizedBox(width: 8),
+                    Text(widget.platform.label),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Material(
+                        color: scheme.surfaceContainerHigh,
+                        shape: const StadiumBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: widget.onOpenSearch,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 9,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.search_rounded,
+                                  size: 18,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    '搜索${widget.platform.label}主播',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w400,
+                                      color: scheme.onSurfaceVariant,
                                     ),
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                        if (widget.platform == PlatformType.bilibili) ...[
-                          const SizedBox(width: 8),
-                          _BilibiliAuthButton(controller: ctrl),
-                        ],
-                        const SizedBox(width: 6),
-                        Tooltip(
-                          message: hasSub
-                              ? (simpleMode ? '退出简易模式' : '简易模式（仅看已订阅分区）')
-                              : '先订阅分区后可开启简易模式',
-                          child: IconButton(
-                            onPressed: hasSub
-                                ? () => ctrl.toggleSimpleMode(widget.platform)
-                                : null,
-                            icon: Icon(
-                              Icons.grid_view_rounded,
-                              size: 21,
-                              color: !hasSub
-                                  ? Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withAlpha(65)
-                                  : simpleMode
-                                      ? widget.platform.accent
-                                      : null,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
+                    ),
+                  ],
+                ),
+                actions: [
+                  if (widget.platform == PlatformType.bilibili)
+                    _BilibiliAuthButton(controller: ctrl),
+                  Tooltip(
+                    message: hasSub
+                        ? (simpleMode ? '退出简易模式' : '简易模式（仅看已订阅分区）')
+                        : '先订阅分区后可开启简易模式',
+                    child: IconButton(
+                      onPressed: hasSub
+                          ? () => ctrl.toggleSimpleMode(widget.platform)
+                          : null,
+                      icon: Icon(
+                        simpleMode
+                            ? Icons.grid_view_rounded
+                            : Icons.grid_view_outlined,
+                        color: simpleMode ? scheme.primary : null,
+                      ),
                     ),
                   ),
-                ),
+                  const SizedBox(width: 6),
+                ],
               ),
 
-              // Partition pill strip + All categories button
+              // M3 FilterChip partition strip + tonal All Partitions button
               if (!_loadingCategories && stripItems.isNotEmpty)
                 SliverToBoxAdapter(
                   child: SizedBox(
-                    height: 46,
+                    height: 52,
                     child: Row(
                       children: [
                         Expanded(
                           child: ListView.separated(
-                            padding: const EdgeInsets.only(left: 20, right: 8),
+                            padding: const EdgeInsets.only(left: 16, right: 8),
                             scrollDirection: Axis.horizontal,
                             itemCount: stripItems.length,
                             separatorBuilder: (_, __) =>
@@ -349,52 +331,22 @@ class _PlatformScreenState extends State<PlatformScreen>
                                   ctrl.isPartitionSubscribed(item);
                               return Center(
                                 child: GestureDetector(
-                                  onTap: () => _selectCategory(item),
                                   onLongPress: () =>
                                       ctrl.togglePartitionSubscription(item),
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 180),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 8,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: selected
-                                          ? widget.platform.accent
-                                          : (isDark
-                                              ? Colors.white.withAlpha(16)
-                                              : Colors.black.withAlpha(10)),
-                                      borderRadius: BorderRadius.circular(99),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        if (subscribed) ...[
-                                          Icon(
+                                  child: FilterChip(
+                                    selected: selected,
+                                    showCheckmark: !subscribed,
+                                    avatar: subscribed
+                                        ? Icon(
                                             Icons.star_rounded,
-                                            size: 13,
+                                            size: 16,
                                             color: selected
-                                                ? Colors.white
-                                                : widget.platform.accent,
-                                          ),
-                                          const SizedBox(width: 4),
-                                        ],
-                                        Text(
-                                          item.name,
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: selected
-                                                ? FontWeight.w700
-                                                : FontWeight.w500,
-                                            color: selected
-                                                ? Colors.white
-                                                : Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurface,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                                ? scheme.onSecondaryContainer
+                                                : scheme.primary,
+                                          )
+                                        : null,
+                                    label: Text(item.name),
+                                    onSelected: (_) => _selectCategory(item),
                                   ),
                                 ),
                               );
@@ -403,34 +355,15 @@ class _PlatformScreenState extends State<PlatformScreen>
                         ),
                         if (!simpleMode)
                           Padding(
-                            padding: const EdgeInsets.only(right: 16, left: 4),
-                            child: Material(
-                              color: isDark
-                                  ? Colors.white.withAlpha(18)
-                                  : Colors.black.withAlpha(11),
-                              borderRadius: BorderRadius.circular(99),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(99),
-                                onTap: () => _openCategorySheet(context),
-                                child: const Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.tune_rounded, size: 16),
-                                      SizedBox(width: 4),
-                                      Text(
-                                        '分区',
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                            padding: const EdgeInsets.only(right: 12, left: 4),
+                            child: FilledButton.tonalIcon(
+                              onPressed: () => _openCategorySheet(context),
+                              icon: const Icon(Icons.tune_rounded, size: 16),
+                              label: const Text('分区'),
+                              style: FilledButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
                                 ),
                               ),
                             ),
@@ -440,14 +373,14 @@ class _PlatformScreenState extends State<PlatformScreen>
                   ),
                 ),
 
-              // Douyu 3rd-level sub-category chips
+              // Douyu 3rd-level sub-category ChoiceChips
               if (widget.platform == PlatformType.douyu &&
                   _douyuCate3List.isNotEmpty)
                 SliverToBoxAdapter(
                   child: SizedBox(
-                    height: 38,
+                    height: 44,
                     child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       scrollDirection: Axis.horizontal,
                       itemCount: _douyuCate3List.length + 1,
                       separatorBuilder: (_, __) => const SizedBox(width: 8),
@@ -457,38 +390,15 @@ class _PlatformScreenState extends State<PlatformScreen>
                         final active = isAll
                             ? _selectedDouyuCate3 == null
                             : _selectedDouyuCate3?.id == c3?.id;
-                        return GestureDetector(
-                          onTap: () {
-                            setState(() => _selectedDouyuCate3 = c3);
-                            _loadRooms(reset: true);
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: active
-                                  ? widget.platform.accent.withAlpha(32)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(99),
-                              border: Border.all(
-                                color: active
-                                    ? widget.platform.accent
-                                    : (isDark
-                                        ? Colors.white.withAlpha(24)
-                                        : Colors.black.withAlpha(18)),
-                              ),
-                            ),
-                            child: Text(
-                              isAll ? '全部' : c3!.name,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight:
-                                    active ? FontWeight.w700 : FontWeight.w500,
-                                color: active ? widget.platform.accent : null,
-                              ),
-                            ),
+                        return Center(
+                          child: ChoiceChip(
+                            label: Text(isAll ? '全部' : c3!.name),
+                            selected: active,
+                            visualDensity: VisualDensity.compact,
+                            onSelected: (_) {
+                              setState(() => _selectedDouyuCate3 = c3);
+                              _loadRooms(reset: true);
+                            },
                           ),
                         );
                       },
@@ -496,12 +406,12 @@ class _PlatformScreenState extends State<PlatformScreen>
                   ),
                 ),
 
-              const SliverToBoxAdapter(child: SizedBox(height: 12)),
+              const SliverToBoxAdapter(child: SizedBox(height: 8)),
 
               // Content Grid / Skeleton / Error
               if (_loadingCategories || _loadingRooms)
                 SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: SliverGrid(
                     delegate: SliverChildBuilderDelegate(
                       (_, __) => const StreamerCardSkeleton(),
@@ -510,9 +420,9 @@ class _PlatformScreenState extends State<PlatformScreen>
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
-                      crossAxisSpacing: 14,
-                      mainAxisSpacing: 18,
-                      childAspectRatio: 1.04,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 0.96,
                     ),
                   ),
                 )
@@ -528,17 +438,15 @@ class _PlatformScreenState extends State<PlatformScreen>
                           Icon(
                             Icons.cloud_off_rounded,
                             size: 44,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withAlpha(110),
+                            color: scheme.onSurfaceVariant,
                           ),
                           const SizedBox(height: 12),
                           Text(_error!, textAlign: TextAlign.center),
                           const SizedBox(height: 16),
-                          FilledButton(
+                          FilledButton.icon(
                             onPressed: () => _loadRooms(reset: true),
-                            child: const Text('重新加载'),
+                            icon: const Icon(Icons.refresh_rounded, size: 18),
+                            label: const Text('重新加载'),
                           ),
                         ],
                       ),
@@ -552,7 +460,7 @@ class _PlatformScreenState extends State<PlatformScreen>
                 )
               else ...[
                 SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: SliverLayoutBuilder(
                     builder: (context, constraints) {
                       final cols = constraints.crossAxisExtent >= 840
@@ -578,7 +486,6 @@ class _PlatformScreenState extends State<PlatformScreen>
                                           ? '已关注 ${streamer.name}'
                                           : '已取消关注 ${streamer.name}',
                                     ),
-                                    behavior: SnackBarBehavior.floating,
                                     duration:
                                         const Duration(milliseconds: 1400),
                                   ),
@@ -590,9 +497,9 @@ class _PlatformScreenState extends State<PlatformScreen>
                         ),
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: cols,
-                          crossAxisSpacing: 14,
-                          mainAxisSpacing: 18,
-                          childAspectRatio: 1.04,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 0.96,
                         ),
                       );
                     },
@@ -600,17 +507,20 @@ class _PlatformScreenState extends State<PlatformScreen>
                 ),
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(0, 18, 0, 114),
+                    padding: const EdgeInsets.fromLTRB(0, 20, 0, 28),
                     child: Center(
                       child: _loadingMore
                           ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2.2),
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2.5),
                             )
                           : Text(
                               _hasMore ? '上拉加载更多' : '已经到底啦',
-                              style: Theme.of(context).textTheme.bodySmall,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
                             ),
                     ),
                   ),
@@ -627,16 +537,17 @@ class _PlatformScreenState extends State<PlatformScreen>
     if (_groups.isEmpty) return;
     int groupIdx = _selectedGroup == null
         ? 0
-        : _groups.indexWhere((g) => g.id == _selectedGroup!.id).clamp(0, _groups.length - 1);
+        : _groups
+            .indexWhere((g) => g.id == _selectedGroup!.id)
+            .clamp(0, _groups.length - 1);
 
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setModalState) {
           final currentGroup = _groups[groupIdx];
-          final isDark = Theme.of(context).brightness == Brightness.dark;
+          final scheme = Theme.of(context).colorScheme;
           return DraggableScrollableSheet(
             expand: false,
             initialChildSize: 0.72,
@@ -657,14 +568,17 @@ class _PlatformScreenState extends State<PlatformScreen>
                         ),
                         const Spacer(),
                         Text(
-                          '点星标可订阅为快捷入口',
-                          style: Theme.of(context).textTheme.bodySmall,
+                          '星标可订阅',
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: scheme.onSurfaceVariant),
                         ),
                       ],
                     ),
                   ),
                   SizedBox(
-                    height: 38,
+                    height: 44,
                     child: ListView.separated(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       scrollDirection: Axis.horizontal,
@@ -672,25 +586,18 @@ class _PlatformScreenState extends State<PlatformScreen>
                       separatorBuilder: (_, __) => const SizedBox(width: 8),
                       itemBuilder: (_, idx) {
                         final active = idx == groupIdx;
-                        return ChoiceChip(
-                          label: Text(_groups[idx].name),
-                          selected: active,
-                          onSelected: (_) => setModalState(() => groupIdx = idx),
-                          showCheckmark: false,
-                          selectedColor: widget.platform.accent,
-                          labelStyle: TextStyle(
-                            color: active ? Colors.white : null,
-                            fontWeight:
-                                active ? FontWeight.w700 : FontWeight.w500,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(99),
+                        return Center(
+                          child: ChoiceChip(
+                            label: Text(_groups[idx].name),
+                            selected: active,
+                            onSelected: (_) =>
+                                setModalState(() => groupIdx = idx),
                           ),
                         );
                       },
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   Expanded(
                     child: GridView.builder(
                       controller: scrollController,
@@ -701,7 +608,7 @@ class _PlatformScreenState extends State<PlatformScreen>
                         crossAxisCount: 2,
                         crossAxisSpacing: 10,
                         mainAxisSpacing: 10,
-                        childAspectRatio: 3.1,
+                        childAspectRatio: 3.0,
                       ),
                       itemBuilder: (_, idx) {
                         final item = currentGroup.children[idx];
@@ -711,13 +618,11 @@ class _PlatformScreenState extends State<PlatformScreen>
                             widget.controller.isPartitionSubscribed(item);
                         return Material(
                           color: selected
-                              ? widget.platform.accent.withAlpha(32)
-                              : (isDark
-                                  ? Colors.white.withAlpha(14)
-                                  : Colors.black.withAlpha(9)),
+                              ? scheme.secondaryContainer
+                              : scheme.surfaceContainerHigh,
                           borderRadius: BorderRadius.circular(14),
+                          clipBehavior: Clip.antiAlias,
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(14),
                             onTap: () {
                               Navigator.pop(sheetContext);
                               _selectCategory(item, group: currentGroup);
@@ -737,8 +642,8 @@ class _PlatformScreenState extends State<PlatformScreen>
                                             ? FontWeight.w700
                                             : FontWeight.w500,
                                         color: selected
-                                            ? widget.platform.accent
-                                            : null,
+                                            ? scheme.onSecondaryContainer
+                                            : scheme.onSurface,
                                       ),
                                     ),
                                   ),
@@ -747,14 +652,11 @@ class _PlatformScreenState extends State<PlatformScreen>
                                     icon: Icon(
                                       subscribed
                                           ? Icons.star_rounded
-                                          : Icons.star_border_rounded,
+                                          : Icons.star_outline_rounded,
                                       size: 18,
                                       color: subscribed
-                                          ? widget.platform.accent
-                                          : Theme.of(context)
-                                              .colorScheme
-                                              .onSurface
-                                              .withAlpha(110),
+                                          ? scheme.primary
+                                          : scheme.onSurfaceVariant,
                                     ),
                                     onPressed: () => widget.controller
                                         .togglePartitionSubscription(item),
@@ -784,75 +686,42 @@ class _BilibiliAuthButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loggedIn = controller.bilibiliLoggedIn;
-    return Tooltip(
-      message: loggedIn ? '已登录 B站（点击退出）' : '登录 B站账号解锁高画质与弹幕',
-      child: Material(
-        color: loggedIn
-            ? Colors.green.withAlpha(28)
-            : PlatformType.bilibili.accent.withAlpha(28),
-        borderRadius: BorderRadius.circular(99),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(99),
-          onTap: () async {
-            if (loggedIn) {
-              final confirm = await showDialog<bool>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('退出 B站 登录？'),
-                  content: const Text('退出后部分高画质线路和弹幕用户名可能受限。'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx, false),
-                      child: const Text('取消'),
-                    ),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(ctx, true),
-                      child: const Text('退出'),
-                    ),
-                  ],
+    return IconButton.filledTonal(
+      tooltip: loggedIn ? '已登录 B站（点击退出）' : '登录 B站账号',
+      onPressed: () async {
+        if (loggedIn) {
+          final confirm = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('退出 B站 登录？'),
+              content: const Text('退出后部分高画质线路和弹幕用户名可能受限。'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('取消'),
                 ),
-              );
-              if (confirm == true) {
-                await controller.logoutBilibili();
-              }
-            } else {
-              final ok = await controller.loginBilibili();
-              if (context.mounted && ok) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('B站登录成功'),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              }
-            }
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  loggedIn
-                      ? Icons.verified_user_rounded
-                      : Icons.login_rounded,
-                  size: 15,
-                  color: loggedIn ? Colors.green : PlatformType.bilibili.accent,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  loggedIn ? '已登录' : '登录',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color:
-                        loggedIn ? Colors.green : PlatformType.bilibili.accent,
-                  ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('退出'),
                 ),
               ],
             ),
-          ),
-        ),
+          );
+          if (confirm == true) {
+            await controller.logoutBilibili();
+          }
+        } else {
+          final ok = await controller.loginBilibili();
+          if (context.mounted && ok) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('B站登录成功')),
+            );
+          }
+        }
+      },
+      icon: Icon(
+        loggedIn ? Icons.verified_user_rounded : Icons.login_rounded,
+        size: 19,
       ),
     );
   }

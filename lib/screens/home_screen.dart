@@ -27,7 +27,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final PageController _heroController = PageController(viewportFraction: 0.9);
+  final PageController _heroController = PageController(viewportFraction: 0.92);
   int _heroPage = 0;
 
   @override
@@ -46,299 +46,284 @@ class _HomeScreenState extends State<HomeScreen> {
         final liveOnly = ordered.where((s) => s.isLive).toList();
         final offlineOnly = ordered.where((s) => !s.isLive).toList();
         final heroItems = liveOnly.take(5).toList();
-        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final theme = Theme.of(context);
+        final scheme = theme.colorScheme;
+        final isDark = theme.brightness == Brightness.dark;
 
-        return RefreshIndicator(
-          onRefresh: ctrl.refreshFollowedStreamers,
-          edgeOffset: 16,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            slivers: [
-              // Minimalist Apple TV top bar
-              SliverToBoxAdapter(
-                child: SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '关注',
-                                style:
-                                    Theme.of(context).textTheme.headlineMedium,
-                              ),
-                              const SizedBox(height: 2),
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 6.5,
-                                    height: 6.5,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: liveOnly.isNotEmpty
-                                          ? DtvColors.liveRed
-                                          : Theme.of(context)
-                                              .colorScheme
-                                              .outlineVariant,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    ordered.isEmpty
-                                        ? '聚合四大平台精彩直播'
-                                        : '${liveOnly.length} 位正在直播 · 共 ${ordered.length} 位关注',
-                                    style:
-                                        Theme.of(context).textTheme.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        _TopActionCircle(
-                          icon: Icons.search_rounded,
-                          tooltip: '搜索',
-                          onTap: widget.onOpenSearch,
-                        ),
-                        const SizedBox(width: 8),
-                        _TopActionCircle(
-                          icon: Icons.devices_rounded,
-                          tooltip: '局域网同步',
-                          onTap: widget.onOpenSync,
-                        ),
-                        const SizedBox(width: 8),
-                        _TopActionCircle(
-                          icon: isDark
-                              ? Icons.light_mode_rounded
-                              : Icons.dark_mode_rounded,
-                          tooltip: '切换主题',
-                          onTap: () => ctrl.cycleDayNight(
-                            Theme.of(context).brightness,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        _TopActionCircle(
-                          icon: Icons.tune_rounded,
-                          tooltip: '设置',
-                          onTap: widget.onOpenSettings,
-                        ),
-                      ],
+        return Scaffold(
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: widget.onOpenSearch,
+            icon: const Icon(Icons.search_rounded),
+            label: const Text('搜索'),
+          ),
+          body: RefreshIndicator(
+            onRefresh: ctrl.refreshFollowedStreamers,
+            edgeOffset: 100,
+            child: CustomScrollView(
+              slivers: [
+                // Authentic Material 3 Medium collapsing app bar with tonal scroll tint
+                SliverAppBar.medium(
+                  title: const Text('关注'),
+                  actions: [
+                    IconButton.filledTonal(
+                      tooltip: '局域网同步',
+                      onPressed: widget.onOpenSync,
+                      icon: const Icon(Icons.devices_rounded, size: 20),
                     ),
-                  ),
-                ),
-              ),
-
-              if (ordered.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _EmptyHomeGuide(
-                    onJumpToPlatform: widget.onJumpToPlatform,
-                    onOpenSync: widget.onOpenSync,
-                    onOpenSearch: widget.onOpenSearch,
-                  ),
-                )
-              else ...[
-                // Quick live avatar rail (Apple TV / iOS stories style)
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 98,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 6,
+                    const SizedBox(width: 4),
+                    IconButton.filledTonal(
+                      tooltip: '切换日夜模式',
+                      onPressed: () => ctrl.cycleDayNight(theme.brightness),
+                      icon: Icon(
+                        isDark
+                            ? Icons.light_mode_outlined
+                            : Icons.dark_mode_outlined,
+                        size: 20,
                       ),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: ordered.length + 1,
-                      separatorBuilder: (_, __) => const SizedBox(width: 14),
-                      itemBuilder: (context, index) {
-                        if (index == ordered.length) {
-                          return _ManageCircleTile(
-                            onTap: () => _openReorderSheet(context),
-                          );
-                        }
-                        final streamer = ordered[index];
-                        final pinned = ctrl.isPinned(streamer);
-                        return GestureDetector(
-                          onTap: () => widget.onOpenPlayer(streamer),
-                          onLongPress: () => _openStreamerActions(
-                            context,
-                            streamer,
-                          ),
-                          child: SizedBox(
-                            width: 64,
-                            child: Column(
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton.filledTonal(
+                      tooltip: '设置与主题',
+                      onPressed: widget.onOpenSettings,
+                      icon: const Icon(Icons.palette_outlined, size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                ),
+
+                if (ordered.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: _EmptyHomeGuide(
+                      onJumpToPlatform: widget.onJumpToPlatform,
+                      onOpenSync: widget.onOpenSync,
+                      onOpenSearch: widget.onOpenSearch,
+                    ),
+                  )
+                else ...[
+                  // Summary status chip banner
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: scheme.secondaryContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    Opacity(
-                                      opacity: streamer.isLive ? 1.0 : 0.45,
-                                      child: StreamerAvatar(
-                                        streamer: streamer,
-                                        size: 54,
-                                        showLiveRing: true,
-                                      ),
-                                    ),
-                                    Positioned(
-                                      right: -1,
-                                      bottom: -1,
-                                      child: Container(
-                                        padding: const EdgeInsets.all(2),
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(context)
-                                              .scaffoldBackgroundColor,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: PlatformIcon(
-                                          platform: streamer.platform,
-                                          size: 15,
-                                        ),
-                                      ),
-                                    ),
-                                    if (pinned)
-                                      Positioned(
-                                        left: -2,
-                                        top: -2,
-                                        child: Container(
-                                          padding: const EdgeInsets.all(3),
-                                          decoration: BoxDecoration(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .primary,
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: Icon(
-                                            Icons.push_pin_rounded,
-                                            size: 9,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onPrimary,
-                                          ),
-                                        ),
-                                      ),
-                                  ],
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: liveOnly.isNotEmpty
+                                        ? DtvColors.liveRed
+                                        : scheme.onSecondaryContainer
+                                            .withAlpha(110),
+                                  ),
                                 ),
-                                const SizedBox(height: 6),
+                                const SizedBox(width: 7),
                                 Text(
-                                  streamer.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelMedium
-                                      ?.copyWith(
-                                        fontSize: 11,
-                                        color: streamer.isLive
-                                            ? Theme.of(context)
-                                                .colorScheme
-                                                .onSurface
-                                            : Theme.of(context)
-                                                .textTheme
-                                                .bodySmall
-                                                ?.color,
-                                      ),
+                                  '${liveOnly.length} 位正在直播 · 共 ${ordered.length} 位关注',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: scheme.onSecondaryContainer,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-
-                // Featured Apple TV hero carousel for top live followed rooms
-                if (heroItems.isNotEmpty) ...[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 8, bottom: 10),
-                      child: Column(
-                        children: [
-                          SizedBox(
-                            height: 204,
-                            child: PageView.builder(
-                              controller: _heroController,
-                              itemCount: heroItems.length,
-                              onPageChanged: (i) =>
-                                  setState(() => _heroPage = i),
-                              itemBuilder: (context, index) {
-                                final s = heroItems[index];
-                                return Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                  ),
-                                  child: FeaturedHeroCard(
-                                    streamer: s,
-                                    onTap: () => widget.onOpenPlayer(s),
-                                  ),
-                                );
-                              },
-                            ),
+                          const Spacer(),
+                          TextButton.icon(
+                            onPressed: () => _openReorderSheet(context),
+                            icon: const Icon(Icons.swap_vert_rounded, size: 18),
+                            label: const Text('排序'),
                           ),
-                          if (heroItems.length > 1) ...[
-                            const SizedBox(height: 10),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: List.generate(heroItems.length, (i) {
-                                final active = i == _heroPage;
-                                return AnimatedContainer(
-                                  duration: const Duration(milliseconds: 220),
-                                  margin:
-                                      const EdgeInsets.symmetric(horizontal: 3),
-                                  height: 5,
-                                  width: active ? 18 : 5,
-                                  decoration: BoxDecoration(
-                                    color: active
-                                        ? Theme.of(context).colorScheme.primary
-                                        : Theme.of(context)
-                                            .colorScheme
-                                            .onSurface
-                                            .withAlpha(46),
-                                    borderRadius: BorderRadius.circular(99),
-                                  ),
-                                );
-                              }),
-                            ),
-                          ],
                         ],
                       ),
                     ),
                   ),
-                ],
 
-                // Live followed grid section
-                if (liveOnly.isNotEmpty) ...[
+                  // Quick followed avatar rail
                   SliverToBoxAdapter(
-                    child: _SectionHeader(
-                      title: '正在直播',
-                      trailing: '${liveOnly.length} 个直播间',
-                      onTrailingTap: () => _openReorderSheet(context),
+                    child: SizedBox(
+                      height: 94,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 4,
+                        ),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: ordered.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 12),
+                        itemBuilder: (context, index) {
+                          final streamer = ordered[index];
+                          final pinned = ctrl.isPinned(streamer);
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () => widget.onOpenPlayer(streamer),
+                            onLongPress: () =>
+                                _openStreamerActions(context, streamer),
+                            child: SizedBox(
+                              width: 64,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      Opacity(
+                                        opacity: streamer.isLive ? 1.0 : 0.45,
+                                        child: StreamerAvatar(
+                                          streamer: streamer,
+                                          size: 52,
+                                          showLiveRing: true,
+                                        ),
+                                      ),
+                                      Positioned(
+                                        right: -1,
+                                        bottom: -1,
+                                        child: Container(
+                                          padding: const EdgeInsets.all(2),
+                                          decoration: BoxDecoration(
+                                            color: scheme.surface,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: PlatformIcon(
+                                            platform: streamer.platform,
+                                            size: 15,
+                                          ),
+                                        ),
+                                      ),
+                                      if (pinned)
+                                        Positioned(
+                                          left: -2,
+                                          top: -2,
+                                          child: Container(
+                                            padding: const EdgeInsets.all(3),
+                                            decoration: BoxDecoration(
+                                              color: scheme.primaryContainer,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: Icon(
+                                              Icons.push_pin_rounded,
+                                              size: 10,
+                                              color: scheme.onPrimaryContainer,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    streamer.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style:
+                                        theme.textTheme.labelSmall?.copyWith(
+                                      color: streamer.isLive
+                                          ? scheme.onSurface
+                                          : scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
-                  _buildStreamerGrid(context, liveOnly),
-                ],
 
-                // Offline followed grid section
-                if (offlineOnly.isNotEmpty) ...[
-                  SliverToBoxAdapter(
-                    child: _SectionHeader(
-                      title: '暂未开播',
-                      trailing: '${offlineOnly.length} 位',
+                  // M3 Featured Carousel
+                  if (heroItems.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 10, bottom: 8),
+                        child: Column(
+                          children: [
+                            SizedBox(
+                              height: 196,
+                              child: PageView.builder(
+                                controller: _heroController,
+                                itemCount: heroItems.length,
+                                onPageChanged: (i) =>
+                                    setState(() => _heroPage = i),
+                                itemBuilder: (context, index) {
+                                  final s = heroItems[index];
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                    ),
+                                    child: FeaturedHeroCard(
+                                      streamer: s,
+                                      onTap: () => widget.onOpenPlayer(s),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            if (heroItems.length > 1) ...[
+                              const SizedBox(height: 10),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: List.generate(heroItems.length, (i) {
+                                  final active = i == _heroPage;
+                                  return AnimatedContainer(
+                                    duration: const Duration(milliseconds: 220),
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 3,
+                                    ),
+                                    height: 6,
+                                    width: active ? 20 : 6,
+                                    decoration: BoxDecoration(
+                                      color: active
+                                          ? scheme.primary
+                                          : scheme.surfaceContainerHighest,
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                  );
+                                }),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                  _buildStreamerGrid(context, offlineOnly),
-                ],
 
-                // Space for floating dock
-                const SliverToBoxAdapter(child: SizedBox(height: 112)),
+                  if (liveOnly.isNotEmpty) ...[
+                    SliverToBoxAdapter(
+                      child: _SectionHeader(
+                        title: '正在直播',
+                        trailing: '${liveOnly.length} 个直播间',
+                      ),
+                    ),
+                    _buildStreamerGrid(context, liveOnly),
+                  ],
+
+                  if (offlineOnly.isNotEmpty) ...[
+                    SliverToBoxAdapter(
+                      child: _SectionHeader(
+                        title: '暂未开播',
+                        trailing: '${offlineOnly.length} 位',
+                      ),
+                    ),
+                    _buildStreamerGrid(context, offlineOnly),
+                  ],
+
+                  const SliverToBoxAdapter(child: SizedBox(height: 88)),
+                ],
               ],
-            ],
+            ),
           ),
         );
       },
@@ -347,7 +332,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildStreamerGrid(BuildContext context, List<Streamer> items) {
     return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       sliver: SliverLayoutBuilder(
         builder: (context, constraints) {
           final cols = constraints.crossAxisExtent >= 840
@@ -372,9 +357,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: cols,
-              crossAxisSpacing: 14,
-              mainAxisSpacing: 18,
-              childAspectRatio: 1.04,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 0.96,
             ),
           );
         },
@@ -387,35 +372,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final pinned = ctrl.isPinned(streamer);
     showModalBottomSheet<void>(
       context: context,
-      showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                children: [
-                  StreamerAvatar(streamer: streamer, size: 42),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          streamer.name,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        Text(
-                          '${streamer.platform.label} · 房间 ${streamer.roomId}',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              ListTile(
+                leading: StreamerAvatar(streamer: streamer, size: 42),
+                title: Text(streamer.name),
+                subtitle: Text('${streamer.platform.label} · 房间 ${streamer.roomId}'),
               ),
-              const SizedBox(height: 16),
+              const Divider(),
               ListTile(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -444,13 +412,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-                leading: const Icon(
+                leading: Icon(
                   Icons.heart_broken_outlined,
-                  color: DtvColors.liveRed,
+                  color: Theme.of(context).colorScheme.error,
                 ),
-                title: const Text(
+                title: Text(
                   '取消关注',
-                  style: TextStyle(color: DtvColors.liveRed),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
                 onTap: () {
                   Navigator.pop(sheetContext);
@@ -468,7 +436,6 @@ class _HomeScreenState extends State<HomeScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
       builder: (sheetContext) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.68,
@@ -490,7 +457,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const Spacer(),
                       Text(
-                        '长按右侧手柄拖拽排序',
+                        '长按右侧手柄拖拽',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -556,111 +523,32 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _TopActionCircle extends StatelessWidget {
-  const _TopActionCircle({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: isDark
-            ? Colors.white.withAlpha(18)
-            : Colors.black.withAlpha(12),
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(icon, size: 20),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({
-    required this.title,
-    required this.trailing,
-    this.onTrailingTap,
-  });
-
+  const _SectionHeader({required this.title, required this.trailing});
   final String title;
   final String trailing;
-  final VoidCallback? onTrailingTap;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
       child: Row(
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            title,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const Spacer(),
-          GestureDetector(
-            onTap: onTrailingTap,
-            child: Text(
-              trailing,
-              style: Theme.of(context).textTheme.labelMedium,
+          Text(
+            trailing,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ManageCircleTile extends StatelessWidget {
-  const _ManageCircleTile({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        width: 64,
-        child: Column(
-          children: [
-            Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: isDark
-                    ? Colors.white.withAlpha(14)
-                    : Colors.black.withAlpha(10),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withAlpha(24)
-                      : Colors.black.withAlpha(16),
-                ),
-              ),
-              child: const Icon(Icons.swap_vert_rounded, size: 22),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '排序',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    fontSize: 11,
-                  ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -680,57 +568,51 @@ class _EmptyHomeGuide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final scheme = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 120),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 96),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 76,
-            height: 76,
+            width: 80,
+            height: 80,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              color: theme.colorScheme.primary.withAlpha(isDark ? 36 : 22),
+              borderRadius: BorderRadius.circular(28),
+              color: scheme.primaryContainer,
             ),
             child: Icon(
               Icons.live_tv_rounded,
-              size: 36,
-              color: theme.colorScheme.primary,
+              size: 38,
+              color: scheme.onPrimaryContainer,
             ),
           ),
           const SizedBox(height: 20),
           Text(
-            '你的私人直播客厅',
-            style: theme.textTheme.headlineSmall,
+            '还没有关注的主播',
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
-            '关注斗鱼、虎牙、抖音与 B站 主播后，\n开播动态和精选画面将自动汇集于此。',
+            '从斗鱼、虎牙、抖音或 B站 发现喜欢的主播，\n也可以通过局域网一键导入原有关注列表。',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.textTheme.bodySmall?.color,
+              color: scheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
           Wrap(
-            spacing: 10,
-            runSpacing: 10,
+            spacing: 8,
+            runSpacing: 8,
             alignment: WrapAlignment.center,
             children: PlatformType.values.map((p) {
               return ActionChip(
                 avatar: PlatformIcon(platform: p, size: 18),
-                label: Text('探索 ${p.label}'),
+                label: Text('浏览 ${p.label}'),
                 onPressed: () => onJumpToPlatform(p),
-                side: BorderSide(
-                  color: isDark
-                      ? Colors.white.withAlpha(24)
-                      : Colors.black.withAlpha(14),
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(99),
-                ),
               );
             }).toList(),
           ),
@@ -742,30 +624,12 @@ class _EmptyHomeGuide extends StatelessWidget {
                 onPressed: onOpenSearch,
                 icon: const Icon(Icons.search_rounded, size: 18),
                 label: const Text('搜索主播'),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
               ),
               const SizedBox(width: 12),
-              OutlinedButton.icon(
+              FilledButton.tonalIcon(
                 onPressed: onOpenSync,
                 icon: const Icon(Icons.devices_rounded, size: 18),
                 label: const Text('局域网导入'),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
               ),
             ],
           ),

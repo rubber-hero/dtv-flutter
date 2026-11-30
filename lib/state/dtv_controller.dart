@@ -13,6 +13,7 @@ class DtvController extends ChangeNotifier {
   bool bilibiliLoggedIn = false;
 
   AppThemeMode themeMode = AppThemeMode.system;
+  AppSeedColor seedColor = AppSeedColor.green;
   List<Streamer> followedStreamers = [];
   List<String> pinnedKeys = [];
   List<SubscribedPartition> subscribedPartitions = [];
@@ -43,6 +44,7 @@ class DtvController extends ChangeNotifier {
     if (map == null) return;
 
     themeMode = AppThemeMode.fromWire(map['themeMode'] as String?);
+    seedColor = AppSeedColor.fromId(map['seedColorId'] as String?);
     followedStreamers = ((map['followedStreamers'] as List?) ?? const [])
         .whereType<Map<Object?, Object?>>()
         .map(Streamer.fromMap)
@@ -118,6 +120,13 @@ class DtvController extends ChangeNotifier {
     themeMode = mode;
     notifyListeners();
     await _bridge.saveThemeMode(mode);
+  }
+
+  Future<void> setSeedColor(AppSeedColor color) async {
+    if (seedColor == color) return;
+    seedColor = color;
+    notifyListeners();
+    await _bridge.saveSeedColor(color);
   }
 
   Future<void> cycleDayNight(Brightness currentBrightness) async {

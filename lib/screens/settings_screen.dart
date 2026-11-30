@@ -27,16 +27,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('设置')),
+      appBar: AppBar(title: const Text('设置与主题')),
       body: AnimatedBuilder(
         animation: widget.controller,
         builder: (context, _) {
           final ctrl = widget.controller;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
             children: [
-              _GroupTitle('外观'),
+              const _GroupTitle('Material You 外观'),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -44,22 +46,78 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '主题模式',
-                        style: Theme.of(context).textTheme.titleMedium,
+                        '明暗模式',
+                        style: Theme.of(context).textTheme.titleSmall,
                       ),
                       const SizedBox(height: 12),
-                      SegmentedButton<AppThemeMode>(
-                        showSelectedIcon: false,
-                        segments: AppThemeMode.values
-                            .map(
-                              (mode) => ButtonSegment<AppThemeMode>(
-                                value: mode,
-                                label: Text(mode.label),
-                              ),
-                            )
-                            .toList(),
-                        selected: {ctrl.themeMode},
-                        onSelectionChanged: (s) => ctrl.setThemeMode(s.first),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<AppThemeMode>(
+                          segments: AppThemeMode.values
+                              .map(
+                                (mode) => ButtonSegment<AppThemeMode>(
+                                  value: mode,
+                                  label: Text(mode.label),
+                                ),
+                              )
+                              .toList(),
+                          selected: {ctrl.themeMode},
+                          onSelectionChanged: (s) => ctrl.setThemeMode(s.first),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        '主题种子色（Material You 动态色阶）',
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: AppSeedColor.values.map((seed) {
+                          final active = ctrl.seedColor == seed;
+                          return GestureDetector(
+                            onTap: () => ctrl.setSeedColor(seed),
+                            child: Column(
+                              children: [
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: seed.color,
+                                    shape: BoxShape.circle,
+                                    border: active
+                                        ? Border.all(
+                                            color: scheme.onSurface,
+                                            width: 2.6,
+                                          )
+                                        : null,
+                                  ),
+                                  child: active
+                                      ? const Icon(
+                                          Icons.check_rounded,
+                                          color: Colors.white,
+                                          size: 22,
+                                        )
+                                      : null,
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  seed.label,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: active
+                                        ? FontWeight.w700
+                                        : FontWeight.w400,
+                                    color: active
+                                        ? scheme.primary
+                                        : scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
                       ),
                     ],
                   ),
@@ -67,7 +125,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
 
               const SizedBox(height: 20),
-              _GroupTitle('弹幕外观'),
+              const _GroupTitle('弹幕外观'),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
@@ -117,7 +175,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
 
               const SizedBox(height: 20),
-              _GroupTitle('弹幕关键词屏蔽'),
+              const _GroupTitle('弹幕关键词屏蔽'),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -173,7 +231,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
 
               const SizedBox(height: 20),
-              _GroupTitle('账号与数据'),
+              const _GroupTitle('账号与同步'),
               Card(
                 child: Column(
                   children: [
@@ -185,7 +243,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ? '已登录，支持更高清晰度与完整弹幕'
                             : '未登录，点击通过网页登录',
                       ),
-                      trailing: TextButton(
+                      trailing: FilledButton.tonal(
                         onPressed: () async {
                           if (ctrl.bilibiliLoggedIn) {
                             await ctrl.logoutBilibili();
@@ -209,26 +267,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
 
               const SizedBox(height: 20),
-              _GroupTitle('关于'),
+              const _GroupTitle('关于'),
               Card(
                 child: ListTile(
                   leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     child: Image.asset(
                       'assets/icons/app_icon.png',
-                      width: 36,
-                      height: 36,
+                      width: 38,
+                      height: 38,
                       errorBuilder: (_, __, ___) =>
                           const Icon(Icons.live_tv_rounded),
                     ),
                   ),
                   title: const Text('DTV Flutter'),
                   subtitle: const Text(
-                    'Apple TV 极简清透 UI · 原生 Kotlin 抓流与 Media3 内核',
+                    'Google Material 3 设计 · 原生 Kotlin 抓流与 Media3 内核',
                   ),
                   trailing: Text(
                     'v1.0.0',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant),
                   ),
                 ),
               ),
@@ -252,6 +313,7 @@ class _GroupTitle extends StatelessWidget {
         text,
         style: Theme.of(context).textTheme.labelLarge?.copyWith(
               color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.w700,
             ),
       ),
     );
@@ -283,7 +345,12 @@ class _SettingSlider extends StatelessWidget {
           children: [
             Text(label, style: Theme.of(context).textTheme.bodyMedium),
             const Spacer(),
-            Text(valueText, style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              valueText,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
           ],
         ),
         Slider(

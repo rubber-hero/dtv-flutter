@@ -1,215 +1,165 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../models/dtv_models.dart';
 
 class DtvColors {
-  // Light: Modern Minimalist Clear Daylight (Apple TV inspired)
-  static const lightCanvas = Color(0xFFF5F6F9);
-  static const lightSurface = Color(0xFFFFFFFF);
-  static const lightSurfaceSoft = Color(0xFFEEF1F6);
-  static const lightInk = Color(0xFF0F172A);
-  static const lightMuted = Color(0xFF64748B);
-  static const lightAccent = Color(0xFF16A34A);
-
-  // Dark: Apple TV Midnight Obsidian
-  static const darkCanvas = Color(0xFF090B10);
-  static const darkSurface = Color(0xFF131720);
-  static const darkSurfaceSoft = Color(0xFF1B2130);
-  static const darkInk = Color(0xFFF8FAFC);
-  static const darkMuted = Color(0xFF94A3B8);
-  static const darkAccent = Color(0xFFA3E635);
-
-  static const liveRed = Color(0xFFFF3B5C);
+  static const liveRed = Color(0xFFE53935);
 }
 
 class DtvTheme {
-  static ThemeData light() {
-    const scheme = ColorScheme.light(
-      primary: DtvColors.lightAccent,
-      onPrimary: Colors.white,
-      secondary: Color(0xFF0EA5E9),
-      surface: DtvColors.lightSurface,
-      onSurface: DtvColors.lightInk,
-      surfaceContainerLowest: Colors.white,
-      surfaceContainerLow: Color(0xFFF8FAFC),
-      surfaceContainer: DtvColors.lightSurfaceSoft,
-      surfaceContainerHigh: Color(0xFFE5EAF2),
-      surfaceContainerHighest: Color(0xFFDCE3EE),
-      outlineVariant: Color(0x140F172A),
+  static ThemeData light(AppSeedColor seed) {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: seed.color,
+      brightness: Brightness.light,
     );
-    return _base(scheme, DtvColors.lightCanvas, DtvColors.lightInk, DtvColors.lightMuted);
+    return _build(scheme);
   }
 
-  static ThemeData dark() {
-    const scheme = ColorScheme.dark(
-      primary: DtvColors.darkAccent,
-      onPrimary: Color(0xFF0B0F06),
-      secondary: Color(0xFF38BDF8),
-      surface: DtvColors.darkSurface,
-      onSurface: DtvColors.darkInk,
-      surfaceContainerLowest: Color(0xFF0D1017),
-      surfaceContainerLow: DtvColors.darkSurface,
-      surfaceContainer: Color(0xFF171C28),
-      surfaceContainerHigh: DtvColors.darkSurfaceSoft,
-      surfaceContainerHighest: Color(0xFF232B3D),
-      outlineVariant: Color(0x18FFFFFF),
+  static ThemeData dark(AppSeedColor seed) {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: seed.color,
+      brightness: Brightness.dark,
     );
-    return _base(scheme, DtvColors.darkCanvas, DtvColors.darkInk, DtvColors.darkMuted);
+    return _build(scheme);
   }
 
-  static ThemeData _base(
-    ColorScheme scheme,
-    Color canvas,
-    Color ink,
-    Color muted,
-  ) {
-    final isDark = scheme.brightness == Brightness.dark;
+  static ThemeData _build(ColorScheme scheme) {
     return ThemeData(
       useMaterial3: true,
-      brightness: scheme.brightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor: canvas,
+      scaffoldBackgroundColor: scheme.surface,
       splashFactory: InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
+        backgroundColor: scheme.surface,
+        surfaceTintColor: scheme.surfaceTint,
         elevation: 0,
-        scrolledUnderElevation: 0,
-        foregroundColor: ink,
+        scrolledUnderElevation: 3,
         centerTitle: false,
+        titleTextStyle: TextStyle(
+          fontSize: 22,
+          fontWeight: FontWeight.w600,
+          color: scheme.onSurface,
+        ),
       ),
       cardTheme: CardThemeData(
-        color: scheme.surface,
+        color: scheme.surfaceContainerLow,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: BorderSide(
-            color: isDark
-                ? Colors.white.withAlpha(18)
-                : Colors.black.withAlpha(12),
-          ),
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: scheme.outlineVariant.withAlpha(110)),
         ),
       ),
-      textTheme: TextTheme(
-        headlineMedium: TextStyle(
-          fontSize: 28,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.7,
-          color: ink,
-        ),
-        headlineSmall: TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.5,
-          color: ink,
-        ),
-        titleLarge: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.3,
-          color: ink,
-        ),
-        titleMedium: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.2,
-          color: ink,
-        ),
-        bodyMedium: TextStyle(
-          fontSize: 14,
-          height: 1.4,
-          color: ink,
-        ),
-        bodySmall: TextStyle(
-          fontSize: 12,
-          height: 1.35,
-          color: muted,
-        ),
-        labelLarge: TextStyle(
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: scheme.surfaceContainer,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: scheme.secondaryContainer,
+        elevation: 0,
+        height: 76,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: selected
+                ? scheme.onSecondaryContainer
+                : scheme.onSurfaceVariant,
+          );
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+          );
+        }),
+      ),
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        side: BorderSide(color: scheme.outlineVariant),
+        selectedColor: scheme.secondaryContainer,
+        checkmarkColor: scheme.onSecondaryContainer,
+        labelStyle: TextStyle(
           fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: ink,
-        ),
-        labelMedium: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: muted,
+          fontWeight: FontWeight.w500,
+          color: scheme.onSurface,
         ),
       ),
-      dividerTheme: DividerThemeData(
-        color: isDark ? Colors.white.withAlpha(16) : Colors.black.withAlpha(12),
-        thickness: 0.7,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: scheme.primaryContainer,
+        foregroundColor: scheme.onPrimaryContainer,
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      searchBarTheme: SearchBarThemeData(
+        backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainerHigh),
+        elevation: const WidgetStatePropertyAll(0),
+        shape: const WidgetStatePropertyAll(StadiumBorder()),
+        textStyle: WidgetStatePropertyAll(
+          TextStyle(fontSize: 15, color: scheme.onSurface),
+        ),
+        hintStyle: WidgetStatePropertyAll(
+          TextStyle(fontSize: 15, color: scheme.onSurfaceVariant),
+        ),
+      ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: scheme.primary,
+        inactiveTrackColor: scheme.surfaceContainerHighest,
+        thumbColor: scheme.primary,
+        overlayColor: scheme.primary.withAlpha(30),
+        trackHeight: 6,
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: scheme.surface,
+        backgroundColor: scheme.surfaceContainerLow,
         surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
       ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: scheme.surfaceContainerHigh,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      dividerTheme: DividerThemeData(
+        color: scheme.outlineVariant.withAlpha(140),
+        thickness: 0.8,
+      ),
     );
   }
 }
 
-/// Frosted glass container inspired by Apple TV / visionOS clear surfaces.
-class GlassSurface extends StatelessWidget {
-  const GlassSurface({
+/// M3 Tonal HUD pill container (used on dark cinema video overlays).
+class M3HudSurface extends StatelessWidget {
+  const M3HudSurface({
     super.key,
     required this.child,
-    this.borderRadius = const BorderRadius.all(Radius.circular(24)),
-    this.blur = 22,
+    this.borderRadius = const BorderRadius.all(Radius.circular(20)),
     this.padding,
     this.color,
-    this.borderColor,
-    this.shadow = true,
   });
 
   final Widget child;
   final BorderRadius borderRadius;
-  final double blur;
   final EdgeInsetsGeometry? padding;
   final Color? color;
-  final Color? borderColor;
-  final bool shadow;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final fill = color ??
-        (isDark
-            ? const Color(0xFF151924).withAlpha(204)
-            : Colors.white.withAlpha(218));
-    final stroke = borderColor ??
-        (isDark ? Colors.white.withAlpha(26) : Colors.black.withAlpha(16));
-
     return Container(
+      padding: padding,
       decoration: BoxDecoration(
+        color: color ?? Colors.black.withAlpha(168),
         borderRadius: borderRadius,
-        boxShadow: shadow
-            ? [
-                BoxShadow(
-                  color: Colors.black.withAlpha(isDark ? 95 : 22),
-                  blurRadius: 28,
-                  offset: const Offset(0, 12),
-                ),
-              ]
-            : null,
+        border: Border.all(color: Colors.white.withAlpha(32), width: 0.8),
       ),
-      child: ClipRRect(
-        borderRadius: borderRadius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              color: fill,
-              borderRadius: borderRadius,
-              border: Border.all(color: stroke, width: 0.9),
-            ),
-            child: child,
-          ),
-        ),
-      ),
+      child: child,
     );
   }
 }

@@ -74,79 +74,61 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
+        toolbarHeight: 68,
         title: Padding(
           padding: const EdgeInsets.only(right: 16),
-          child: TextField(
+          child: SearchBar(
             controller: _input,
-            autofocus: true,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _submit(),
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: _platform == PlatformType.douyin
-                  ? '输入抖音直播间号（web_rid）'
-                  : '搜索${_platform.label}主播、房间号或标题',
-              isDense: true,
-              filled: true,
-              fillColor: isDark
-                  ? Colors.white.withAlpha(18)
-                  : Colors.black.withAlpha(11),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 11,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(99),
-                borderSide: BorderSide.none,
-              ),
-              prefixIcon: const Icon(Icons.search_rounded, size: 20),
-              suffixIcon: _input.text.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                      onPressed: () {
-                        _input.clear();
-                        setState(() {
-                          _results = [];
-                          _hasSearched = false;
-                        });
-                      },
-                    ),
+            autoFocus: true,
+            hintText: _platform == PlatformType.douyin
+                ? '输入抖音直播间号（web_rid）'
+                : '搜索${_platform.label}主播、房间号或标题',
+            leading: const Padding(
+              padding: EdgeInsets.only(left: 6),
+              child: Icon(Icons.search_rounded, size: 20),
             ),
+            trailing: [
+              if (_input.text.isNotEmpty)
+                IconButton(
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  onPressed: () {
+                    _input.clear();
+                    setState(() {
+                      _results = [];
+                      _hasSearched = false;
+                    });
+                  },
+                ),
+            ],
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _submit(),
+            constraints: const BoxConstraints(minHeight: 46, maxHeight: 46),
           ),
         ),
       ),
       body: Column(
         children: [
-          // Platform filter segmented pills
+          // M3 FilterChip platform selector
           SizedBox(
-            height: 48,
+            height: 52,
             child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               scrollDirection: Axis.horizontal,
               itemCount: PlatformType.values.length,
               separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (_, idx) {
                 final p = PlatformType.values[idx];
                 final active = p == _platform;
-                return ChoiceChip(
+                return FilterChip(
                   avatar: PlatformIcon(platform: p, size: 16),
                   label: Text(p.label),
                   selected: active,
                   showCheckmark: false,
-                  selectedColor: p.accent,
-                  labelStyle: TextStyle(
-                    color: active ? Colors.white : null,
-                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(99),
-                  ),
                   onSelected: (_) {
                     setState(() => _platform = p);
                     if (_input.text.trim().isNotEmpty) {
@@ -163,14 +145,14 @@ class _SearchScreenState extends State<SearchScreen> {
               builder: (context, _) {
                 if (_searching) {
                   return GridView.builder(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(16),
                     itemCount: 6,
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
-                      crossAxisSpacing: 14,
-                      mainAxisSpacing: 18,
-                      childAspectRatio: 1.04,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 0.96,
                     ),
                     itemBuilder: (_, __) => const StreamerCardSkeleton(),
                   );
@@ -179,7 +161,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 if (!_hasSearched) {
                   final recent = widget.controller.recentSearches;
                   return ListView(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(16),
                     children: [
                       if (recent.isNotEmpty) ...[
                         Text(
@@ -193,11 +175,10 @@ class _SearchScreenState extends State<SearchScreen> {
                           children: recent
                               .map(
                                 (kw) => ActionChip(
+                                  avatar: const Icon(Icons.history_rounded,
+                                      size: 16),
                                   label: Text(kw),
                                   onPressed: () => _submit(kw),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(99),
-                                  ),
                                 ),
                               )
                               .toList(),
@@ -208,7 +189,10 @@ class _SearchScreenState extends State<SearchScreen> {
                         _platform == PlatformType.douyin
                             ? '提示：抖音支持直接输入直播间 web_rid 精准直达。'
                             : '支持按主播昵称、直播间标题或房间号搜索，点击结果即可立即观看。',
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: scheme.onSurfaceVariant),
                       ),
                     ],
                   );
@@ -223,13 +207,13 @@ class _SearchScreenState extends State<SearchScreen> {
                 }
 
                 return GridView.builder(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                   itemCount: _results.length,
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
-                    crossAxisSpacing: 14,
-                    mainAxisSpacing: 18,
-                    childAspectRatio: 1.04,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 0.96,
                   ),
                   itemBuilder: (context, idx) {
                     final s = _results[idx];

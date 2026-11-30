@@ -365,8 +365,10 @@ class DtvBridgeHandler(
       // --- Persistence (reusing native SharedPreferences store) ---
       "loadAllState" -> launchAsync(result) {
         appState.reloadFromStore()
+        val uiPrefs = appContext.getSharedPreferences("dtv_flutter_ui", Context.MODE_PRIVATE)
         mapOf(
           "themeMode" to store.loadThemeMode().name,
+          "seedColorId" to (uiPrefs.getString("seed_color_id", "green") ?: "green"),
           "followedStreamers" to store.loadFollowedStreamers().map(::streamerToMap),
           "pinnedKeys" to store.loadPinnedFollowedStreamerKeys(),
           "subscribedPartitions" to store.loadSubscribedPartitions().map(::partitionToMap),
@@ -393,6 +395,15 @@ class DtvBridgeHandler(
         val raw = call.argument<String>("themeMode") ?: "System"
         val mode = runCatching { ThemeMode.valueOf(raw) }.getOrElse { ThemeMode.System }
         store.saveThemeMode(mode)
+        true
+      }
+
+      "saveSeedColor" -> launchAsync(result) {
+        val id = call.argument<String>("seedColorId") ?: "green"
+        appContext.getSharedPreferences("dtv_flutter_ui", Context.MODE_PRIVATE)
+          .edit()
+          .putString("seed_color_id", id)
+          .apply()
         true
       }
 

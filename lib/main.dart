@@ -48,8 +48,8 @@ class _DtvAppState extends State<DtvApp> {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'DTV',
-          theme: DtvTheme.light(),
-          darkTheme: DtvTheme.dark(),
+          theme: DtvTheme.light(_controller.seedColor),
+          darkTheme: DtvTheme.dark(_controller.seedColor),
           themeMode: _controller.themeMode.toFlutterThemeMode(),
           home: DtvRootShell(controller: _controller),
         );
@@ -178,7 +178,6 @@ class _DtvRootShellState extends State<DtvRootShell> {
     ];
 
     return Scaffold(
-      extendBody: true,
       body: IndexedStack(index: _tabIndex, children: pages),
       bottomNavigationBar: FloatingNavDock(
         selectedIndex: _tabIndex,

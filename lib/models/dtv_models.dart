@@ -23,6 +23,27 @@ enum AppThemeMode {
       };
 }
 
+enum AppSeedColor {
+  green('green', '极光绿', Color(0xFF2E7D32)),
+  blue('blue', '谷歌蓝', Color(0xFF1A73E8)),
+  purple('purple', '暮光紫', Color(0xFF6750A4)),
+  orange('orange', '暖阳橙', Color(0xFFD84315)),
+  pink('pink', '樱花粉', Color(0xFFC2185B));
+
+  const AppSeedColor(this.id, this.label, this.color);
+  final String id;
+  final String label;
+  final Color color;
+
+  static AppSeedColor fromId(String? raw) {
+    final normalized = (raw ?? '').trim().toLowerCase();
+    return AppSeedColor.values.firstWhere(
+      (e) => e.id == normalized,
+      orElse: () => AppSeedColor.green,
+    );
+  }
+}
+
 enum PlatformType {
   douyu('douyu', '斗鱼', Color(0xFFFF7A1A), 'assets/icons/douyu.webp'),
   huya('huya', '虎牙', Color(0xFFF5A623), 'assets/icons/huya.webp'),
