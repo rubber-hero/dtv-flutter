@@ -26,6 +26,28 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Configure fixed Android signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "Using permanent release keystore from GitHub Secrets."
+            echo "$KEYSTORE_BASE64" | base64 -d > android/release.jks
+            printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/keystore.properties
+          else
+            echo "KEYSTORE_BASE64 secret not set; falling back to cached debug.keystore."
+          fi
+
+      - name: Cache fallback debug.keystore (keeps signature stable across builds)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: dtv-flutter-fixed-debug-keystore-v1
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -40,10 +62,16 @@ jobs:
       - name: Build split-per-abi Release APKs
         run: flutter build apk --release --split-per-abi
 
+      - name: Read app version from pubspec.yaml
+        id: version
+        run: |
+          VER=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | tr '+' '-')
+          echo "name=$VER" >> "$GITHUB_OUTPUT"
+
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: dtv-flutter-apks
+          name: dtv-flutter-v${{ steps.version.outputs.name }}-apks
           path: |
             build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/flutter-apk/app-arm64-v8a-release.apk

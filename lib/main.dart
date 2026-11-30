@@ -178,6 +178,7 @@ class _DtvRootShellState extends State<DtvRootShell> {
     ];
 
     return Scaffold(
+      extendBody: true,
       body: IndexedStack(index: _tabIndex, children: pages),
       bottomNavigationBar: FloatingNavDock(
         selectedIndex: _tabIndex,

@@ -282,10 +282,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   title: const Text('DTV Flutter'),
                   subtitle: const Text(
-                    'Google Material 3 设计 · 原生 Kotlin 抓流与 Media3 内核',
+                    'Google Material 3 + 液态玻璃底栏 · 原生 Kotlin 与 Media3 内核',
                   ),
                   trailing: Text(
-                    'v1.0.0',
+                    'v1.1.0 (2)',
                     style: Theme.of(context)
                         .textTheme
                         .bodySmall

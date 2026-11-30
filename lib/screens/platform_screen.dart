@@ -507,7 +507,7 @@ class _PlatformScreenState extends State<PlatformScreen>
                 ),
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(0, 20, 0, 28),
+                    padding: const EdgeInsets.fromLTRB(0, 20, 0, 114),
                     child: Center(
                       child: _loadingMore
                           ? const SizedBox(

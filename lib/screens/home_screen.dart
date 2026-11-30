@@ -51,10 +51,13 @@ class _HomeScreenState extends State<HomeScreen> {
         final isDark = theme.brightness == Brightness.dark;
 
         return Scaffold(
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: widget.onOpenSearch,
-            icon: const Icon(Icons.search_rounded),
-            label: const Text('搜索'),
+          floatingActionButton: Padding(
+            padding: const EdgeInsets.only(bottom: 84),
+            child: FloatingActionButton.extended(
+              onPressed: widget.onOpenSearch,
+              icon: const Icon(Icons.search_rounded),
+              label: const Text('搜索'),
+            ),
           ),
           body: RefreshIndicator(
             onRefresh: ctrl.refreshFollowedStreamers,
@@ -320,7 +323,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     _buildStreamerGrid(context, offlineOnly),
                   ],
 
-                  const SliverToBoxAdapter(child: SizedBox(height: 88)),
+                  const SliverToBoxAdapter(child: SizedBox(height: 156)),
                 ],
               ],
             ),
