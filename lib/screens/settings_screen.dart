@@ -285,7 +285,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     'Google Material 3 + 液态玻璃底栏 · 原生 Kotlin 与 Media3 内核',
                   ),
                   trailing: Text(
-                    'v1.2.0 (3)',
+                    'v1.3.0 (3001)',
                     style: Theme.of(context)
                         .textTheme
                         .bodySmall

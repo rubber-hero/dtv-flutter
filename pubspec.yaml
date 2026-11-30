@@ -1,7 +1,7 @@
 name: dtv_flutter
 description: A modern minimalist Apple TV-inspired Flutter client for DTV live streaming aggregation, powered by DTV's native Android Kotlin core.
 publish_to: "none"
-version: 1.2.0+3
+version: 1.3.0+3001
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

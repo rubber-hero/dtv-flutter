@@ -1,4 +1,4 @@
-name: Build DTV Flutter APK
+name: Build DTV Flutter APK (arm64-v8a)
 
 on:
   push:
@@ -26,7 +26,14 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Configure fixed Android signing keystore
+      - name: Restore cached release keystore (fallback when Secrets are unset)
+        id: cache-keystore
+        uses: actions/cache@v4
+        with:
+          path: android/cached-release.jks
+          key: dtv-flutter-release-keystore-v1
+
+      - name: Configure deterministic Android signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -34,19 +41,27 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "Using permanent release keystore from GitHub Secrets."
+            echo "Signing mode: Permanent release keystore from GitHub Secrets"
             echo "$KEYSTORE_BASE64" | base64 -d > android/release.jks
             printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
               "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/keystore.properties
           else
-            echo "KEYSTORE_BASE64 secret not set; falling back to cached debug.keystore."
+            echo "Signing mode: Deterministic cached release keystore (android/cached-release.jks)"
+            if [ ! -f android/cached-release.jks ]; then
+              echo "Generating new cached-release.jks (first run)..."
+              keytool -genkeypair -v \
+                -keystore android/cached-release.jks \
+                -storepass dtvflutter2026 \
+                -keypass dtvflutter2026 \
+                -alias dtvrelease \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=DTV Flutter, OU=Mobile, O=DTV, L=CN, ST=CN, C=CN"
+            else
+              echo "Restored existing android/cached-release.jks from cache!"
+            fi
+            printf 'storeFile=cached-release.jks\nstorePassword=dtvflutter2026\nkeyAlias=dtvrelease\nkeyPassword=dtvflutter2026\n' \
+              > android/keystore.properties
           fi
-
-      - name: Cache fallback debug.keystore (keeps signature stable across builds)
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: dtv-flutter-fixed-debug-keystore-v1
 
       - name: Install dependencies
         run: flutter pub get
@@ -56,24 +71,25 @@ jobs:
           flutter analyze
           flutter test
 
-      - name: Build universal Release APK
-        run: flutter build apk --release
+      - name: Build arm64-v8a Release APK
+        run: flutter build apk --release --target-platform android-arm64
 
-      - name: Build split-per-abi Release APKs
-        run: flutter build apk --release --split-per-abi
-
-      - name: Read app version from pubspec.yaml
+      - name: Read version & verify APK signature fingerprint
         id: version
         run: |
-          VER=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | tr '+' '-')
-          echo "name=$VER" >> "$GITHUB_OUTPUT"
+          VER_RAW=$(grep -E '^version:' pubspec.yaml | awk '{print $2}')
+          VER_SAFE=$(echo "$VER_RAW" | tr '+' '-')
+          echo "name=$VER_SAFE" >> "$GITHUB_OUTPUT"
+          APK_OUT="build/app/outputs/flutter-apk/dtv-flutter-v${VER_SAFE}-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$APK_OUT"
+          echo "apk=$APK_OUT" >> "$GITHUB_OUTPUT"
+          echo "=== APK Version: $VER_RAW ==="
+          echo "=== Signing Certificate Fingerprint ==="
+          keytool -printcert -jarfile "$APK_OUT" | grep -E "Owner:|SHA256:" || true
 
-      - name: Upload APK artifacts
+      - name: Upload arm64-v8a APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: dtv-flutter-v${{ steps.version.outputs.name }}-apks
-          path: |
-            build/app/outputs/flutter-apk/app-release.apk
-            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
-            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+          name: dtv-flutter-v${{ steps.version.outputs.name }}-arm64-v8a
+          path: ${{ steps.version.outputs.apk }}
           retention-days: 30
